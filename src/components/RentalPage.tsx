@@ -4,16 +4,17 @@ import {
   Sparkles, ArrowRight, CheckCircle2,
   Info, ArrowLeft, Clock, Search, Star, MessageCircle, AlertTriangle
 } from 'lucide-react';
-import { VEHICLES } from '../data';
+import { useCatalog } from '../context/CatalogContext';
+import { SITE_CONFIG } from '../../shared/siteConfig';
+import { buildWhatsappUrl, formatWhatsappDisplay, generateBookingCode } from '../../shared/urlSafety';
 import { Vehicle } from '../types';
 
 interface RentalPageProps {
   initialVehicleId?: string;
 }
 
-const WHATSAPP_NUMBER = '6285739399365';
-
 export default function RentalPage({ initialVehicleId }: RentalPageProps) {
+  const { vehicles, settings } = useCatalog();
   // Page states: 'catalog' | 'booking' | 'success'
   const [step, setStep] = useState<'catalog' | 'booking' | 'success'>('catalog');
   
@@ -23,7 +24,7 @@ export default function RentalPage({ initialVehicleId }: RentalPageProps) {
   
   // Active selected vehicle
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle>(
-    VEHICLES.find(v => v.id === initialVehicleId) || VEHICLES[0]
+    vehicles.find(v => v.id === initialVehicleId) || vehicles[0]
   );
 
   // Booking details state (cukup isi nama, tanpa KTP)
@@ -42,13 +43,24 @@ export default function RentalPage({ initialVehicleId }: RentalPageProps) {
   // Update selected vehicle if initialVehicleId changes
   useEffect(() => {
     if (initialVehicleId) {
-      const match = VEHICLES.find(v => v.id === initialVehicleId);
+      const match = vehicles.find(v => v.id === initialVehicleId);
       if (match) {
         setSelectedVehicle(match);
         setStep('booking');
       }
     }
-  }, [initialVehicleId]);
+  }, [initialVehicleId, vehicles]);
+
+  // Keep active vehicle synced with live catalog updates
+  useEffect(() => {
+    if (vehicles.length === 0) return;
+    const latest = vehicles.find(v => v.id === selectedVehicle?.id);
+    if (latest) {
+      setSelectedVehicle(latest);
+    } else {
+      setSelectedVehicle(vehicles[0]);
+    }
+  }, [vehicles]);
 
   useEffect(() => {
     if (selectedVehicle) {
@@ -65,7 +77,7 @@ export default function RentalPage({ initialVehicleId }: RentalPageProps) {
   const tax = Math.round(basePriceTotal * 0.1); // 10% VAT
   const grandTotal = basePriceTotal + deliveryFee + tax;
 
-  const filteredVehicles = VEHICLES.filter(vehicle => {
+  const filteredVehicles = vehicles.filter(vehicle => {
     const matchesSearch = vehicle.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
                           vehicle.description.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesType = typeFilter === 'all' ? true : vehicle.type === typeFilter;
@@ -91,11 +103,12 @@ export default function RentalPage({ initialVehicleId }: RentalPageProps) {
       return;
     }
 
-    const bookingCode = `BBT-RENT-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
+    const bookingCode = generateBookingCode(SITE_CONFIG.bookingPrefix);
+    const displayWa = formatWhatsappDisplay(settings.adminWhatsapp);
     const skemaLabel = driverOption === 'with' ? 'Dengan Supir + BBM' : 'Lepas Kunci (Tanpa Sopir)';
 
     const waMessage = [
-      `Halo *Blusukan Bali Travel*, saya ingin menyewa kendaraan:`,
+      `Halo *${settings.brandName}*, saya ingin menyewa kendaraan:`,
       ``,
       `*Kode Reservasi:* ${bookingCode}`,
       `*Nama Penyewa:* ${fullName.trim()}`,
@@ -112,7 +125,7 @@ export default function RentalPage({ initialVehicleId }: RentalPageProps) {
       .filter(Boolean)
       .join('\n');
 
-    const waLink = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waMessage)}`;
+    const waLink = buildWhatsappUrl(settings.adminWhatsapp, waMessage);
     setWhatsappUrl(waLink);
 
     const bookingObj = {
@@ -125,7 +138,7 @@ export default function RentalPage({ initialVehicleId }: RentalPageProps) {
       deliveryLocation: deliveryLocation.trim() || 'Konfirmasi via WhatsApp',
       specialNotes: specialNotes.trim(),
       totalPrice: grandTotal,
-      paymentMethod: 'WhatsApp Concierge (+62 857-3939-9365)',
+      paymentMethod: `WhatsApp Concierge (${displayWa})`,
       createdAt: new Date().toISOString()
     };
 
@@ -520,7 +533,7 @@ export default function RentalPage({ initialVehicleId }: RentalPageProps) {
 
                 {/* Terms and benefits checklist */}
                 <div className="bg-neutral-900/30 border border-gold-900/10 rounded p-4 space-y-2.5">
-                  <h4 className="font-serif text-sm text-gold-300 font-medium">Ketentuan Layanan Sewa Blusukan Bali Travel:</h4>
+                  <h4 className="font-serif text-sm text-gold-300 font-medium">Ketentuan Layanan Sewa {settings.brandName}:</h4>
                   <div className="space-y-1.5 text-xs text-gold-100/50 pl-1.5 font-sans leading-relaxed">
                     <p className="flex items-center gap-2">
                       <span className="w-1.5 h-1.5 rounded-full bg-gold-400" />
@@ -608,7 +621,7 @@ export default function RentalPage({ initialVehicleId }: RentalPageProps) {
 
                   <div className="flex items-center justify-center space-x-2 text-[9px] text-gold-300/40 font-mono mt-4">
                     <ShieldCheckIcon />
-                    <span>WHATSAPP CONCIERGE: +62 857-3939-9365</span>
+                    <span>WHATSAPP CONCIERGE: {formatWhatsappDisplay(settings.adminWhatsapp)}</span>
                   </div>
                 </div>
               </div>
@@ -630,7 +643,7 @@ export default function RentalPage({ initialVehicleId }: RentalPageProps) {
               Mengarahkan ke WhatsApp!
             </h1>
             <p className="font-sans text-xs md:text-sm text-gold-100/60 mt-3 max-w-lg mx-auto">
-              Detail reservasi sewa <strong className="text-gold-200">{confirmedBooking.vehicle.name}</strong> atas nama <strong className="text-gold-200">{confirmedBooking.fullName}</strong> telah siap dikirim ke WhatsApp resmi Blusukan Bali Travel.
+              Detail reservasi sewa <strong className="text-gold-200">{confirmedBooking.vehicle.name}</strong> atas nama <strong className="text-gold-200">{confirmedBooking.fullName}</strong> telah siap dikirim ke WhatsApp resmi {settings.brandName}.
             </p>
 
             {/* Premium Paper Receipt Block */}
@@ -638,7 +651,7 @@ export default function RentalPage({ initialVehicleId }: RentalPageProps) {
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-gold-900/15 pb-6 mb-6">
                 <div className="flex items-center gap-3">
                   <div>
-                    <h3 className="font-serif text-xl text-gold-200 tracking-wide font-semibold">Blusukan Bali Travel</h3>
+                    <h3 className="font-serif text-xl text-gold-200 tracking-wide font-semibold">{settings.brandName}</h3>
                     <p className="font-sans text-[10px] text-gold-400 uppercase tracking-widest font-mono mt-0.5">Mobility Rental Reservation</p>
                   </div>
                 </div>
@@ -680,7 +693,7 @@ export default function RentalPage({ initialVehicleId }: RentalPageProps) {
                 className="bg-emerald-500 hover:bg-emerald-600 text-neutral-950 font-mono text-xs uppercase tracking-[0.15em] font-bold py-4 px-8 rounded-sm transition-all duration-300 shadow-md flex items-center justify-center gap-2 cursor-pointer"
               >
                 <MessageCircle size={16} />
-                <span>Buka Chat WhatsApp (+62 857-3939-9365)</span>
+                <span>Buka Chat WhatsApp ({formatWhatsappDisplay(settings.adminWhatsapp)})</span>
               </a>
               <button
                 onClick={handleReset}

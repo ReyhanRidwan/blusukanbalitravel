@@ -4,7 +4,13 @@ import {
   Sparkles, AlertTriangle, MessageCircle, CheckCircle2
 } from 'lucide-react';
 import { BookingDetails } from '../types';
-import { EXPERIENCES, BOOKING_ADDONS } from '../data';
+import { useCatalog } from '../context/CatalogContext';
+import { SITE_CONFIG } from '../../shared/siteConfig';
+import {
+  getDiscountedPrice,
+  getEffectiveDiscountPercent,
+} from '../../shared/types';
+import { buildWhatsappUrl, formatWhatsappDisplay, generateBookingCode } from '../../shared/urlSafety';
 
 interface BookingModalProps {
   isOpen: boolean;
@@ -13,18 +19,17 @@ interface BookingModalProps {
   onBookingSuccess: (booking: BookingDetails) => void;
 }
 
-const WHATSAPP_NUMBER = '6285739399365';
-
 export default function BookingModal({
   isOpen,
   onClose,
   initialExperienceId,
   onBookingSuccess,
 }: BookingModalProps) {
+  const { tours, addons, settings } = useCatalog();
   const [step, setStep] = useState<'details' | 'success'>('details');
 
   // Booking fields state
-  const [selectedExpId, setSelectedExpId] = useState(initialExperienceId || EXPERIENCES[0].id);
+  const [selectedExpId, setSelectedExpId] = useState(initialExperienceId || tours[0]?.id || '');
   const [date, setDate] = useState('');
   const [guests, setGuests] = useState(2);
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
@@ -74,11 +79,17 @@ export default function BookingModal({
 
   if (!isOpen) return null;
 
-  const currentExp = EXPERIENCES.find((e) => e.id === selectedExpId) || EXPERIENCES[0];
+  const currentExp = tours.find((e) => e.id === selectedExpId) || tours[0];
+  if (!currentExp) return null;
 
-  // Price calculations
-  const basePrice = currentExp.pricePerPerson * guests;
-  const selectedAddonObjects = BOOKING_ADDONS.filter((addon) => selectedAddons.includes(addon.id));
+  // Price calculations (with global or per-package discount)
+  const effectiveDiscount = getEffectiveDiscountPercent(currentExp, settings.globalDiscountPercent);
+  const unitOriginalPrice = currentExp.pricePerPerson;
+  const unitFinalPrice = getDiscountedPrice(unitOriginalPrice, effectiveDiscount);
+  const originalBasePrice = unitOriginalPrice * guests;
+  const basePrice = unitFinalPrice * guests;
+  const discountSavings = Math.max(0, originalBasePrice - basePrice);
+  const selectedAddonObjects = addons.filter((addon) => selectedAddons.includes(addon.id));
   const addonsPrice = selectedAddonObjects.reduce((total, addon) => total + addon.price, 0);
   const subtotal = basePrice + addonsPrice;
   const tax = Math.round(subtotal * 0.1);
@@ -116,20 +127,24 @@ export default function BookingModal({
       return;
     }
 
-    const bookingCode = `BBT-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
+    const bookingCode = generateBookingCode(SITE_CONFIG.bookingPrefix);
+    const displayWa = formatWhatsappDisplay(settings.adminWhatsapp);
 
     const addonText = selectedAddonObjects.length > 0
       ? selectedAddonObjects.map((a) => `- ${getAddonDisplayName(a.name)} (+$${a.price})`).join('\n')
       : '-';
 
     const waMessage = [
-      `Halo *Blusukan Bali Travel*, saya ingin melakukan reservasi paket tour:`,
+      `Halo *${settings.brandName}*, saya ingin melakukan reservasi paket tour:`,
       ``,
       `*Kode Booking:* ${bookingCode}`,
       `*Nama Pemesan:* ${fullName.trim()}`,
       `*Paket Tour:* ${currentExp.title}`,
       `*Tanggal Perjalanan:* ${date}`,
       `*Jumlah Peserta:* ${guests} Orang`,
+      effectiveDiscount > 0
+        ? `*Diskon Promo:* -${effectiveDiscount}% (Hemat $${discountSavings} USD)`
+        : null,
       selectedAddonObjects.length > 0 ? `*Upgrade VIP:*\n${addonText}` : null,
       specialNotes.trim() ? `*Catatan Khusus:* ${specialNotes.trim()}` : null,
       `*Total Estimasi:* $${grandTotal} USD`,
@@ -139,7 +154,7 @@ export default function BookingModal({
       .filter(Boolean)
       .join('\n');
 
-    const waLink = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waMessage)}`;
+    const waLink = buildWhatsappUrl(settings.adminWhatsapp, waMessage);
     setWhatsappUrl(waLink);
 
     const bookingObj: BookingDetails = {
@@ -154,7 +169,7 @@ export default function BookingModal({
       specialNotes: specialNotes.trim(),
       totalPrice: grandTotal,
       bookingCode,
-      paymentMethod: 'WhatsApp Concierge (+62 857-3939-9365)',
+      paymentMethod: `WhatsApp Concierge (${displayWa})`,
       createdAt: new Date().toISOString(),
     };
 
@@ -251,11 +266,15 @@ export default function BookingModal({
                     id="booking-select-experience"
                     className="w-full bg-neutral-900 border border-gold-400/20 px-4 py-3 text-sm text-gold-100 rounded-sm focus:outline-none focus:border-gold-400 font-sans cursor-pointer"
                   >
-                    {EXPERIENCES.map((exp) => (
-                      <option key={exp.id} value={exp.id}>
-                        {exp.title} — ${exp.pricePerPerson} per orang
-                      </option>
-                    ))}
+                    {tours.map((exp) => {
+                      const pct = getEffectiveDiscountPercent(exp, settings.globalDiscountPercent);
+                      const finalUsd = getDiscountedPrice(exp.pricePerPerson, pct);
+                      return (
+                        <option key={exp.id} value={exp.id}>
+                          {exp.title} — ${finalUsd} per orang{pct > 0 ? ` (Diskon -${pct}% dari $${exp.pricePerPerson})` : ''}
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
 
@@ -332,7 +351,7 @@ export default function BookingModal({
                     Peningkatan Premium (Opsional)
                   </h3>
                   <div className="space-y-3">
-                    {BOOKING_ADDONS.map((addon) => {
+                    {addons.map((addon) => {
                       const isChecked = selectedAddons.includes(addon.id);
                       return (
                         <div
@@ -399,8 +418,22 @@ export default function BookingModal({
                   <div className="space-y-4 text-sm">
                     <div className="flex justify-between items-center text-gold-100/60">
                       <span>Tarif Dasar ({guests} Orang)</span>
-                      <span className="font-mono text-gold-100">${basePrice}</span>
+                      <span className={`font-mono ${effectiveDiscount > 0 ? 'text-gold-100/45 line-through' : 'text-gold-100'}`}>
+                        ${originalBasePrice}
+                      </span>
                     </div>
+
+                    {effectiveDiscount > 0 && (
+                      <div className="flex justify-between items-center text-emerald-400 text-xs">
+                        <span className="flex items-center gap-1.5">
+                          <span>Diskon Promo</span>
+                          <span className="bg-emerald-500/15 text-emerald-300 font-mono text-[9px] px-1.5 py-0.5 rounded font-bold">
+                            -{effectiveDiscount}%
+                          </span>
+                        </span>
+                        <span className="font-mono font-semibold">-${discountSavings}</span>
+                      </div>
+                    )}
 
                     {selectedAddonObjects.length > 0 && (
                       <div className="space-y-2 pt-2 border-t border-gold-900/10">
@@ -452,7 +485,7 @@ export default function BookingModal({
 
                   <div className="flex items-center justify-center space-x-2 text-[9px] text-gold-300/50 font-mono mt-4">
                     <ShieldCheck size={12} className="text-gold-400" />
-                    <span>WHATSAPP CONCIERGE: +62 857-3939-9365</span>
+                    <span>WHATSAPP CONCIERGE: {formatWhatsappDisplay(settings.adminWhatsapp)}</span>
                   </div>
                 </div>
               </div>
@@ -471,7 +504,7 @@ export default function BookingModal({
                   Kode Booking: {confirmedBooking.bookingCode}
                 </span>
                 <h3 className="font-serif text-2xl md:text-3xl text-gold-100 font-medium">
-                  Mengarahkan ke WhatsApp Blusukan Bali Travel
+                  Mengarahkan ke WhatsApp {settings.brandName}
                 </h3>
                 <p className="text-gold-200/60 text-xs md:text-sm font-sans leading-relaxed">
                   Halo <strong className="text-gold-200">{confirmedBooking.fullName}</strong>, detail pesanan Anda untuk paket <strong className="text-gold-200">{currentExp.title}</strong> pada tanggal <strong className="text-gold-200">{confirmedBooking.date}</strong> ({confirmedBooking.guests} orang) telah disiapkan.
@@ -505,7 +538,7 @@ export default function BookingModal({
                   className="bg-emerald-500 hover:bg-emerald-600 text-neutral-950 font-mono text-xs uppercase tracking-widest font-bold px-8 py-4 rounded-sm transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <MessageCircle size={15} />
-                  <span>Buka Chat WhatsApp (+62 857-3939-9365)</span>
+                  <span>Buka Chat WhatsApp ({formatWhatsappDisplay(settings.adminWhatsapp)})</span>
                 </a>
                 <button
                   type="button"

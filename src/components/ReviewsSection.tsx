@@ -14,6 +14,7 @@ export default function ReviewsSection() {
   const [newComment, setNewComment] = useState('');
   const [newExpId, setNewExpId] = useState('jeep-adventure');
   const [formSuccess, setFormSuccess] = useState(false);
+  const [formError, setFormError] = useState('');
 
   // Stats calculation
   const totalReviews = reviews.length;
@@ -25,12 +26,13 @@ export default function ReviewsSection() {
 
   const handleSubmitReview = (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError('');
     if (!newName.trim()) {
-      alert('Please enter your name.');
+      setFormError('Please enter your name.');
       return;
     }
     if (!newComment.trim()) {
-      alert('Please write your testimonial experience.');
+      setFormError('Please write your testimonial experience.');
       return;
     }
 
@@ -264,7 +266,10 @@ export default function ReviewsSection() {
                       </p>
                     </div>
 
-                    <div className="pt-6">
+                    <div className="pt-6 space-y-2">
+                      {formError && (
+                        <p className="text-xs text-red-400 font-sans text-center md:text-left">{formError}</p>
+                      )}
                       <button
                         type="submit"
                         className="w-full bg-gold-400 hover:bg-gold-500 text-luxury-dark font-sans text-xs uppercase tracking-[0.2em] font-bold py-3 transition-colors rounded-sm cursor-pointer"

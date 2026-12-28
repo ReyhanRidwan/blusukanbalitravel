@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
 import DestinationGrid from './components/DestinationGrid';
@@ -16,18 +16,48 @@ import WhyUsSection from './components/WhyUsSection';
 import ContactSection from './components/ContactSection';
 import RentalSection from './components/RentalSection';
 import RentalPage from './components/RentalPage';
+import ArticlesSection from './components/ArticlesSection';
+import AdminApp from './components/admin/AdminApp';
 
-import { Experience, BookingDetails } from './types';
-import { EXPERIENCES } from './data';
+import { BookingDetails } from './types';
+import { CatalogProvider, useCatalog } from './context/CatalogContext';
 
-type Page = 'home' | 'tours' | 'rental' | 'about' | 'gallery' | 'whyus' | 'contact';
+type Page = 'home' | 'tours' | 'rental' | 'articles' | 'about' | 'gallery' | 'whyus' | 'contact';
 
-export default function App() {
+function isAdminPath(pathname: string): boolean {
+  return pathname === '/admin' || pathname.startsWith('/admin/');
+}
+
+function AppRouter() {
+  const { tours } = useCatalog();
+  const [routePath, setRoutePath] = useState<string>(() =>
+    typeof window !== 'undefined' ? window.location.pathname : '/'
+  );
   const [activePage, setActivePage] = useState<Page>('home');
   const [heroActiveIndex, setHeroActiveIndex] = useState<number>(0);
   const [isBookingOpen, setIsBookingOpen] = useState<boolean>(false);
   const [preSelectedExperienceId, setPreSelectedExperienceId] = useState<string>('jeep-adventure');
   const [preSelectedVehicleId, setPreSelectedVehicleId] = useState<string>('toyota-avanza');
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setRoutePath(window.location.pathname);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateToPath = (nextPath: string) => {
+    if (typeof window !== 'undefined' && window.location.pathname !== nextPath) {
+      window.history.pushState({}, '', nextPath);
+    }
+    setRoutePath(nextPath);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  if (isAdminPath(routePath)) {
+    return <AdminApp onBackToSite={() => navigateToPath('/')} />;
+  }
 
   // Open booking modal preselected with a specific experience
   const handleOpenBooking = (experienceId: string) => {
@@ -38,11 +68,10 @@ export default function App() {
   // General booking click (pre-select current active experience in hero)
   const handleGeneralBookNow = () => {
     if (activePage === 'home') {
-      const currentId = EXPERIENCES[heroActiveIndex]?.id || 'nusa-penida';
+      const currentId = tours[heroActiveIndex]?.id || tours[0]?.id || 'nusa-penida';
       handleOpenBooking(currentId);
     } else {
-      // Default to first experience on other pages
-      handleOpenBooking(EXPERIENCES[0]?.id || 'nusa-penida');
+      handleOpenBooking(tours[0]?.id || 'nusa-penida');
     }
   };
 
@@ -51,7 +80,6 @@ export default function App() {
   };
 
   const handleViewDetails = (expId: string) => {
-    // When clicking "Detail Rute", scroll up and open booking as primary action
     handleOpenBooking(expId);
   };
 
@@ -104,6 +132,15 @@ export default function App() {
 
             {/* Testimonials Review section */}
             <ReviewsSection />
+
+            {/* Latest Articles & Travel Guides */}
+            <ArticlesSection
+              compact
+              onViewAll={() => {
+                setActivePage('articles');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
           </div>
         )}
 
@@ -119,6 +156,12 @@ export default function App() {
         {activePage === 'rental' && (
           <div className="animate-fade-in">
             <RentalPage initialVehicleId={preSelectedVehicleId} />
+          </div>
+        )}
+
+        {activePage === 'articles' && (
+          <div className="animate-fade-in">
+            <ArticlesSection />
           </div>
         )}
 
@@ -148,7 +191,7 @@ export default function App() {
       </main>
 
       {/* 3. Universal Coordinates Footer */}
-      <Footer />
+      <Footer onNavigateAdmin={() => navigateToPath('/admin')} />
 
       {/* 4. The Dynamic Booking & Checkout Modal System */}
       <BookingModal
@@ -159,5 +202,13 @@ export default function App() {
       />
 
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <CatalogProvider>
+      <AppRouter />
+    </CatalogProvider>
   );
 }

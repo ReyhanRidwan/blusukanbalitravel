@@ -2,7 +2,13 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Star, Clock, MapPin, ArrowRight, Compass, ShieldCheck, Search, Filter } from 'lucide-react';
 import { Experience } from '../types';
-import { EXPERIENCES } from '../data';
+import {
+  getDiscountedPrice,
+  getEffectiveDiscountPercent,
+  getTourGalleryImages,
+} from '../../shared/types';
+import { useCatalog } from '../context/CatalogContext';
+import TourImageSlider from './TourImageSlider';
 
 interface TourCatalogProps {
   onBookNow: (experienceId: string) => void;
@@ -12,6 +18,7 @@ interface TourCatalogProps {
 type CategoryFilter = 'all' | 'adventure' | 'beach' | 'culture';
 
 export default function TourCatalog({ onBookNow, onViewDetails }: TourCatalogProps) {
+  const { tours, settings } = useCatalog();
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -27,7 +34,7 @@ export default function TourCatalog({ onBookNow, onViewDetails }: TourCatalogPro
     return 'culture'; // bedugul-danau, lempuyang, jungle-retreat (wellness/culture)
   };
 
-  const filteredExperiences = EXPERIENCES.filter((exp) => {
+  const filteredExperiences = tours.filter((exp) => {
     const matchesSearch = exp.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       exp.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
       exp.shortDesc.toLowerCase().includes(searchQuery.toLowerCase());
@@ -94,13 +101,17 @@ export default function TourCatalog({ onBookNow, onViewDetails }: TourCatalogPro
 
         {/* Results Info */}
         <div className="text-left mb-6 text-xs text-gold-300/40 font-mono">
-          MENAMPILKAN {filteredExperiences.length} DARI 10 PAKET LAYANAN PRIVAT
+          MENAMPILKAN {filteredExperiences.length} DARI {tours.length} PAKET LAYANAN PRIVAT
         </div>
 
         {/* Catalog Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" id="catalog-tours-grid">
           <AnimatePresence mode="popLayout">
-            {filteredExperiences.map((exp, idx) => (
+            {filteredExperiences.map((exp, idx) => {
+              const effectiveDiscount = getEffectiveDiscountPercent(exp, settings.globalDiscountPercent);
+              const finalPrice = getDiscountedPrice(exp.pricePerPerson, effectiveDiscount);
+              const galleryImages = getTourGalleryImages(exp);
+              return (
               <motion.div
                 layout
                 key={exp.id}
@@ -112,24 +123,34 @@ export default function TourCatalog({ onBookNow, onViewDetails }: TourCatalogPro
               >
                 {/* Image Section */}
                 <div className="relative h-64 overflow-hidden">
-                  <img
-                    src={exp.cardImage}
+                  <TourImageSlider
+                    images={galleryImages}
                     alt={exp.title}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    imgClassName="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    dotsPositionClass="bottom-4 right-4"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/20 to-transparent" />
+                  <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-neutral-950 via-neutral-950/20 to-transparent" />
                   
+                  {effectiveDiscount > 0 && (
+                    <div className="absolute top-4 left-4 z-20 bg-emerald-500 text-neutral-950 font-mono text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-sm shadow-md">
+                      -{effectiveDiscount}% OFF
+                    </div>
+                  )}
+
                   {/* Floating Price Tag */}
-                  <div className="absolute top-4 right-4 bg-black/75 border border-gold-400/20 rounded-sm px-3.5 py-2 backdrop-blur-sm">
+                  <div className="absolute top-4 right-4 z-20 bg-black/75 border border-gold-400/20 rounded-sm px-3.5 py-2 backdrop-blur-sm text-right">
                     <span className="block text-[9px] font-mono text-gold-400 tracking-widest uppercase font-semibold">Mulai</span>
-                    <span className="font-mono text-lg font-bold text-gold-200">${exp.pricePerPerson}</span>
+                    {effectiveDiscount > 0 && (
+                      <span className="block font-mono text-[10px] text-gold-100/45 line-through -mb-1">
+                        ${exp.pricePerPerson}
+                      </span>
+                    )}
+                    <span className="font-mono text-lg font-bold text-gold-200">${finalPrice}</span>
                     <span className="text-[9px] text-gold-100/40 font-light block -mt-1">/ orang</span>
                   </div>
 
                   {/* Tagline / Category */}
-                  <div className="absolute bottom-4 left-4">
+                  <div className="absolute bottom-4 left-4 z-20">
                     <span className="inline-flex items-center bg-gold-400 text-neutral-950 text-[9px] font-mono font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-sm">
                       {exp.tagline}
                     </span>
@@ -187,7 +208,8 @@ export default function TourCatalog({ onBookNow, onViewDetails }: TourCatalogPro
                 </div>
 
               </motion.div>
-            ))}
+              );
+            })}
           </AnimatePresence>
         </div>
 

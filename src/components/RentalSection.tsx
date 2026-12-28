@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Car, Bike, Users, Settings, Fuel, ArrowRight, Shield, Check, Sparkles } from 'lucide-react';
-import { VEHICLES } from '../data';
+import { useCatalog } from '../context/CatalogContext';
 import { Vehicle } from '../types';
 
 interface RentalSectionProps {
@@ -9,11 +9,12 @@ interface RentalSectionProps {
 }
 
 export default function RentalSection({ onSelectVehicle, onNavigateToRentalPage }: RentalSectionProps) {
+  const { vehicles } = useCatalog();
   const [activeTab, setActiveTab] = useState<'all' | 'car' | 'motorbike'>('all');
 
   const filteredVehicles = activeTab === 'all'
-    ? VEHICLES
-    : VEHICLES.filter(v => v.type === activeTab);
+    ? vehicles
+    : vehicles.filter(v => v.type === activeTab);
 
   const handleBookVehicle = (id: string) => {
     onSelectVehicle(id);
@@ -64,7 +65,7 @@ export default function RentalSection({ onSelectVehicle, onNavigateToRentalPage 
 
         {/* Grid Display */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {VEHICLES.map((vehicle) => {
+          {vehicles.map((vehicle) => {
             const isCar = vehicle.type === 'car';
             const hasSelfDrive = vehicle.priceWithoutDriverPerDay > 0;
 

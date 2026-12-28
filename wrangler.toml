@@ -1,0 +1,15 @@
+name = "blusukanbalitravel"
+main = "worker.ts"
+compatibility_date = "2026-01-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "BOOKING_DB"
+database_name = "blusukan-db"
+database_id = "408f5c2c-f9be-4fec-8b36-a0cbc94e0c86"
+migrations_dir = "migrations"

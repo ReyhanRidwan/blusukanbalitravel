@@ -1,49 +1,65 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { Sparkles, MapPin, Clock, ArrowRight, Shield, Star, Award, Compass, Flame, Waves, Wind } from 'lucide-react';
-import { EXPERIENCES } from '../data';
+import { useCatalog } from '../context/CatalogContext';
+import {
+  getDiscountedPrice,
+  getEffectiveDiscountPercent,
+  getTourGalleryImages,
+} from '../../shared/types';
+import TourImageSlider from './TourImageSlider';
 
 interface ActivitySectionProps {
   onBookNow: (experienceId: string) => void;
 }
 
 export default function ActivitySection({ onBookNow }: ActivitySectionProps) {
-  // Extract the specific activities from the existing robust database
-  const atvActivity = EXPERIENCES.find(e => e.id === 'atv-quad') || EXPERIENCES[5];
-  const tubingActivity = EXPERIENCES.find(e => e.id === 'river-tubing') || EXPERIENCES[6];
-  const swingActivity = EXPERIENCES.find(e => e.id === 'bali-jungle-swing') || EXPERIENCES[7];
-  const snorkelingActivity = EXPERIENCES.find(e => e.id === 'snorkeling') || EXPERIENCES[8];
+  const { tours, settings } = useCatalog();
 
-  const activities = [
+  const activityConfigs = [
     {
-      ...atvActivity,
+      id: 'atv-quad',
       badge: 'Terpopuler',
       accentColor: 'text-amber-500',
       borderColor: 'hover:border-amber-500/40',
-      icon: <Flame size={14} className="text-amber-500" />
+      icon: <Flame size={14} className="text-amber-500" />,
     },
     {
-      ...tubingActivity,
+      id: 'river-tubing',
       badge: 'Rekomendasi',
       accentColor: 'text-teal-400',
       borderColor: 'hover:border-teal-400/40',
-      icon: <Compass size={14} className="text-teal-400" />
+      icon: <Compass size={14} className="text-teal-400" />,
     },
     {
-      ...swingActivity,
+      id: 'bali-jungle-swing',
       badge: 'Instagrammable',
       accentColor: 'text-pink-400',
       borderColor: 'hover:border-pink-400/40',
-      icon: <Wind size={14} className="text-pink-400" />
+      icon: <Wind size={14} className="text-pink-400" />,
     },
     {
-      ...snorkelingActivity,
+      id: 'snorkeling',
       badge: 'Terlaris',
       accentColor: 'text-blue-400',
       borderColor: 'hover:border-blue-400/40',
-      icon: <Waves size={14} className="text-blue-400" />
-    }
+      icon: <Waves size={14} className="text-blue-400" />,
+    },
   ];
+
+  const activities = activityConfigs
+    .map((cfg) => {
+      const match = tours.find((e) => e.id === cfg.id);
+      if (!match) return null;
+      return {
+        ...match,
+        badge: cfg.badge,
+        accentColor: cfg.accentColor,
+        borderColor: cfg.borderColor,
+        icon: cfg.icon,
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
 
   return (
     <section id="luxury-activities" className="py-24 bg-neutral-900/40 border-b border-gold-500/10 relative overflow-hidden">
@@ -72,6 +88,9 @@ export default function ActivitySection({ onBookNow }: ActivitySectionProps) {
         {/* Dynamic Cards Layout */}
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
           {activities.map((activity, idx) => {
+            const effectiveDiscount = getEffectiveDiscountPercent(activity, settings.globalDiscountPercent);
+            const finalPrice = getDiscountedPrice(activity.pricePerPerson, effectiveDiscount);
+            const galleryImages = getTourGalleryImages(activity);
             return (
               <motion.div
                 key={activity.id}
@@ -83,23 +102,22 @@ export default function ActivitySection({ onBookNow }: ActivitySectionProps) {
               >
                 {/* Image Section */}
                 <div className="relative h-52 overflow-hidden bg-neutral-900">
-                  <img
-                    src={activity.cardImage}
+                  <TourImageSlider
+                    images={galleryImages}
                     alt={activity.title}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
+                    imgClassName="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
+                    dotsPositionClass="top-11 right-3"
                   />
                   
                   {/* Absolute Overlays */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/25 to-transparent" />
+                  <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-neutral-950 via-neutral-950/25 to-transparent" />
                   
                   {/* Badge & Rating overlay */}
-                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between z-10">
-                    <span className="bg-neutral-950/95 backdrop-blur-md border border-gold-400/25 text-gold-300 font-mono text-[8px] uppercase tracking-wider font-bold py-1 px-2.5 rounded-sm shadow-lg">
+                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between z-20 gap-2">
+                    <span className="bg-neutral-950/95 backdrop-blur-md border border-gold-400/25 text-gold-300 font-mono text-[8px] uppercase tracking-wider font-bold py-1 px-2.5 rounded-sm shadow-lg truncate">
                       {activity.tagline}
                     </span>
-                    <div className="flex items-center space-x-1 bg-neutral-950/90 backdrop-blur-md border border-gold-900/30 px-2 py-1 rounded-sm shadow-md">
+                    <div className="flex items-center space-x-1 bg-neutral-950/90 backdrop-blur-md border border-gold-900/30 px-2 py-1 rounded-sm shadow-md shrink-0">
                       <Star size={10} className="fill-gold-400 text-gold-400" />
                       <span className="font-mono text-[9px] font-bold text-gold-100">
                         {activity.rating.toFixed(1)}
@@ -108,10 +126,23 @@ export default function ActivitySection({ onBookNow }: ActivitySectionProps) {
                   </div>
 
                   {/* Price Tag Overlay bottom-left */}
-                  <div className="absolute bottom-3 left-4 z-10 text-left">
-                    <p className="text-[8px] uppercase font-mono tracking-widest text-gold-400/70">Mulai</p>
-                    <p className="font-mono text-lg font-bold text-gold-100">
-                      ${activity.pricePerPerson} <span className="text-[10px] font-normal text-gold-100/50">/pax</span>
+                  <div className="absolute bottom-3 left-4 z-20 text-left">
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-[8px] uppercase font-mono tracking-widest text-gold-400/70">Mulai</p>
+                      {effectiveDiscount > 0 && (
+                        <span className="rounded-sm bg-emerald-500 px-1 py-0.5 font-mono text-[8px] font-extrabold text-neutral-950">
+                          -{effectiveDiscount}%
+                        </span>
+                      )}
+                    </div>
+                    <p className="font-mono text-lg font-bold text-gold-100 leading-tight">
+                      ${finalPrice}{' '}
+                      {effectiveDiscount > 0 && (
+                        <span className="text-[11px] font-normal text-gold-100/45 line-through mr-1">
+                          ${activity.pricePerPerson}
+                        </span>
+                      )}
+                      <span className="text-[10px] font-normal text-gold-100/50">/pax</span>
                     </p>
                   </div>
 

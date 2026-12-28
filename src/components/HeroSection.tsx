@@ -2,7 +2,11 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronDown, Calendar, Compass, ShieldCheck } from 'lucide-react';
 import { Experience } from '../types';
-import { EXPERIENCES } from '../data';
+import {
+  getDiscountedPrice,
+  getEffectiveDiscountPercent,
+} from '../../shared/types';
+import { useCatalog } from '../context/CatalogContext';
 
 interface HeroSectionProps {
   activeIndex: number;
@@ -17,7 +21,9 @@ export default function HeroSection({
   onExploreClick,
   onBookNowClick,
 }: HeroSectionProps) {
-  const currentExp = EXPERIENCES[activeIndex];
+  const { tours, settings } = useCatalog();
+  const safeIndex = tours.length > 0 ? Math.min(activeIndex, tours.length - 1) : 0;
+  const currentExp = tours[safeIndex];
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [dragOffset, setDragOffset] = useState(0);
@@ -31,8 +37,9 @@ export default function HeroSection({
 
   const startAutoplay = () => {
     stopAutoplay();
+    if (tours.length === 0) return;
     autoplayTimerRef.current = setInterval(() => {
-      setActiveIndex((activeIndex + 1) % EXPERIENCES.length);
+      setActiveIndex((safeIndex + 1) % tours.length);
     }, 5000);
   };
 
@@ -46,7 +53,7 @@ export default function HeroSection({
   useEffect(() => {
     startAutoplay();
     return () => stopAutoplay();
-  }, [activeIndex, setActiveIndex]);
+  }, [safeIndex, tours.length, setActiveIndex]);
 
   const getCardTag = (exp: Experience) => {
     if (exp.id === 'jeep-adventure') return 'Rental';
@@ -97,7 +104,7 @@ export default function HeroSection({
   const gap = 16; // gap-4 is 16px
 
   const targetTranslate = containerWidth > 0
-    ? (containerWidth / 2) - (activeIndex * (cardWidth + gap) + cardWidth / 2)
+    ? (containerWidth / 2) - (safeIndex * (cardWidth + gap) + cardWidth / 2)
     : 0;
 
   const totalTranslate = targetTranslate + dragOffset;
@@ -120,9 +127,9 @@ export default function HeroSection({
     }
     
     let finalDelta = deltaX;
-    if (activeIndex === 0 && deltaX > 0) {
+    if (safeIndex === 0 && deltaX > 0) {
       finalDelta = deltaX * 0.4;
-    } else if (activeIndex === EXPERIENCES.length - 1 && deltaX < 0) {
+    } else if (safeIndex === tours.length - 1 && deltaX < 0) {
       finalDelta = deltaX * 0.4;
     }
     
@@ -136,12 +143,12 @@ export default function HeroSection({
 
     const swipeThreshold = 50;
     if (dragOffset < -swipeThreshold) {
-      if (activeIndex < EXPERIENCES.length - 1) {
-        setActiveIndex(activeIndex + 1);
+      if (safeIndex < tours.length - 1) {
+        setActiveIndex(safeIndex + 1);
       }
     } else if (dragOffset > swipeThreshold) {
-      if (activeIndex > 0) {
-        setActiveIndex(activeIndex - 1);
+      if (safeIndex > 0) {
+        setActiveIndex(safeIndex - 1);
       }
     }
     setDragOffset(0);
@@ -219,6 +226,10 @@ export default function HeroSection({
     return text;
   };
 
+  if (!currentExp) {
+    return null;
+  }
+
   return (
     <section
       id="hero-top"
@@ -253,8 +264,8 @@ export default function HeroSection({
 
         {/* Eager preloading for the other carousel slides to make transitions instant */}
         <div className="hidden" aria-hidden="true" style={{ display: 'none' }}>
-          {EXPERIENCES.map((exp, idx) => (
-            idx !== activeIndex && (
+          {tours.map((exp, idx) => (
+            idx !== safeIndex && (
               <img
                 key={exp.id}
                 src={exp.bgImage}
@@ -283,11 +294,21 @@ export default function HeroSection({
                 className="space-y-6"
               >
                 {/* Dynamic Category/Tagline */}
-                <div className="flex items-center space-x-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <span className="h-[1px] w-5 bg-gold-400" />
                   <span className="font-mono text-xs uppercase tracking-[0.3em] text-gold-400 font-semibold">
                     {currentExp.tagline}
                   </span>
+                  {(() => {
+                    const pct = getEffectiveDiscountPercent(currentExp, settings.globalDiscountPercent);
+                    if (pct <= 0) return null;
+                    const finalUsd = getDiscountedPrice(currentExp.pricePerPerson, pct);
+                    return (
+                      <span className="inline-flex items-center gap-1.5 rounded-sm bg-emerald-500/95 px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-neutral-950 tracking-wider">
+                        -{pct}% · ${finalUsd}/pax
+                      </span>
+                    );
+                  })()}
                 </div>
 
                 {/* Hero Title */}
@@ -322,7 +343,7 @@ export default function HeroSection({
                 Curated Destinations
               </span>
               <span className="font-mono text-[10px] text-gold-400 font-semibold tracking-widest">
-                {String(activeIndex + 1).padStart(2, '0')} / {String(EXPERIENCES.length).padStart(2, '0')}
+                {String(safeIndex + 1).padStart(2, '0')} / {String(tours.length).padStart(2, '0')}
               </span>
             </div>
 
@@ -344,8 +365,8 @@ export default function HeroSection({
                   isDragging ? 'cursor-grabbing' : 'cursor-grab'
                 }`}
               >
-                {EXPERIENCES.map((exp, index) => {
-                  const isActive = index === activeIndex;
+                {tours.map((exp, index) => {
+                  const isActive = index === safeIndex;
 
                   return (
                     <button
@@ -372,6 +393,11 @@ export default function HeroSection({
                         referrerPolicy="no-referrer"
                         className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                       />
+                      {getEffectiveDiscountPercent(exp, settings.globalDiscountPercent) > 0 && (
+                        <span className="absolute top-2.5 right-2.5 z-10 rounded-sm bg-emerald-500 px-1.5 py-0.5 font-mono text-[9px] font-extrabold text-neutral-950 shadow">
+                          -{getEffectiveDiscountPercent(exp, settings.globalDiscountPercent)}%
+                        </span>
+                      )}
 
                       {/* Dark gradient vignette overlay */}
                       <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />

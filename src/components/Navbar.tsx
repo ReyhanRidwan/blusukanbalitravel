@@ -1,13 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { Menu, X, Compass, Sparkles } from 'lucide-react';
+import { useCatalog } from '../context/CatalogContext';
 
 interface NavbarProps {
-  activePage: 'home' | 'tours' | 'rental' | 'about' | 'gallery' | 'whyus' | 'contact';
-  setActivePage: (page: 'home' | 'tours' | 'rental' | 'about' | 'gallery' | 'whyus' | 'contact') => void;
+  activePage: 'home' | 'tours' | 'rental' | 'articles' | 'about' | 'gallery' | 'whyus' | 'contact';
+  setActivePage: (page: 'home' | 'tours' | 'rental' | 'articles' | 'about' | 'gallery' | 'whyus' | 'contact') => void;
   onBookNow: () => void;
 }
 
 export default function Navbar({ activePage, setActivePage, onBookNow }: NavbarProps) {
+  const { settings } = useCatalog();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -28,6 +30,7 @@ export default function Navbar({ activePage, setActivePage, onBookNow }: NavbarP
     { id: 'home', label: 'Beranda' },
     { id: 'tours', label: 'Paket Tour' },
     { id: 'rental', label: 'Sewa & Layanan' },
+    { id: 'articles', label: 'Artikel' },
     { id: 'about', label: 'About' },
     { id: 'gallery', label: 'Gallery' },
     { id: 'whyus', label: 'Why Us' },
@@ -59,7 +62,7 @@ export default function Navbar({ activePage, setActivePage, onBookNow }: NavbarP
         >
           <div className="flex flex-col">
             <span className="font-serif text-base sm:text-lg lg:text-xl tracking-wider text-gold-200 group-hover:text-gold-400 transition-colors duration-300 font-bold whitespace-nowrap">
-              Blusukan Bali Travel
+              {settings.brandName}
             </span>
             <span className="font-sans text-[8px] uppercase tracking-[0.25em] text-gold-300/80 -mt-0.5 font-semibold group-hover:text-gold-100 transition-colors duration-300">
               Premium Tour & Travel
@@ -141,7 +144,7 @@ export default function Navbar({ activePage, setActivePage, onBookNow }: NavbarP
             </button>
             <div className="flex items-center space-x-2 text-[9px] font-mono text-gold-300/40">
               <Sparkles size={11} className="text-gold-400" />
-              <span>Blusukan Bali Travel 24/7 Concierge Hotline</span>
+              <span>{settings.brandName} 24/7 Concierge Hotline</span>
             </div>
           </div>
         </div>

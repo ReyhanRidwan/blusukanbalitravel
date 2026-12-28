@@ -1,8 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { Mail, Compass, Globe, Send, Sun, CloudRain, HelpCircle, Check, MapPin, Phone } from 'lucide-react';
+import { useCatalog } from '../context/CatalogContext';
+import { formatWhatsappDisplay } from '../../shared/urlSafety';
 
-export default function Footer() {
+interface FooterProps {
+  onNavigateAdmin?: () => void;
+}
+
+export default function Footer({ onNavigateAdmin }: FooterProps) {
+  const { settings } = useCatalog();
   const [email, setEmail] = useState('');
+  const [subscribeError, setSubscribeError] = useState('');
   const [success, setSuccess] = useState(false);
   const [baliTime, setBaliTime] = useState('');
 
@@ -26,8 +34,9 @@ export default function Footer() {
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
+    setSubscribeError('');
     if (!email.trim() || !email.includes('@')) {
-      alert('Please enter a valid email address.');
+      setSubscribeError('Please enter a valid email address.');
       return;
     }
     setSuccess(true);
@@ -49,7 +58,7 @@ export default function Footer() {
           <div className="flex items-center space-x-3.5">
             <div className="flex flex-col">
               <span className="font-serif text-xl md:text-2xl tracking-wide text-gold-200 font-bold">
-                Blusukan Bali Travel
+                {settings.brandName}
               </span>
               <span className="font-sans text-[10px] uppercase tracking-[0.25em] text-gold-300/80 -mt-0.5 font-semibold">
                 Premium Tour & Travel
@@ -57,7 +66,7 @@ export default function Footer() {
             </div>
           </div>
           <p className="font-sans text-xs md:text-sm text-gold-100/55 leading-relaxed font-light">
-            Blusukan Bali Travel is the premier bespoke private charter and luxury tour operator on the Island of Gods. We tailor highly specialized off-road, yacht sailing, and wellness retreats to cater to high-society tourists seeking pristine ecological wonders.
+            {settings.brandName} is the premier bespoke private charter and luxury tour operator on the Island of Gods. We tailor highly specialized off-road, yacht sailing, and wellness retreats to cater to high-society tourists seeking pristine ecological wonders.
           </p>
 
           {/* Social icons or badges */}
@@ -79,7 +88,7 @@ export default function Footer() {
             </li>
             <li className="flex items-center space-x-2.5">
               <Phone size={14} className="text-gold-400 flex-shrink-0" />
-              <span>+62 857-3939-9365</span>
+              <span>{formatWhatsappDisplay(settings.adminWhatsapp)}</span>
             </li>
             <li className="flex items-center space-x-2.5">
               <Mail size={14} className="text-gold-400 flex-shrink-0" />
@@ -140,25 +149,33 @@ export default function Footer() {
               <span>Added to Elite Ledger.</span>
             </div>
           ) : (
-            <form onSubmit={handleSubscribe} className="flex items-center border border-gold-400/20 bg-luxury-gray rounded-sm overflow-hidden focus-within:border-gold-400 transition-colors">
-              <input
-                type="email"
-                required
-                placeholder="vanderbilt@estate.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                id="newsletter-email-input"
-                className="flex-grow bg-transparent px-3 py-3 text-xs text-gold-100 placeholder-gold-300/30 focus:outline-none font-sans"
-              />
-              <button
-                type="submit"
-                className="bg-gold-400 hover:bg-gold-500 text-luxury-dark px-4 py-3 cursor-pointer transition-colors"
-                aria-label="Subscribe to newsletter"
-                id="btn-newsletter-subscribe"
-              >
-                <Send size={12} />
-              </button>
-            </form>
+            <>
+              <form onSubmit={handleSubscribe} className="flex items-center border border-gold-400/20 bg-luxury-gray rounded-sm overflow-hidden focus-within:border-gold-400 transition-colors">
+                <input
+                  type="email"
+                  required
+                  placeholder="vanderbilt@estate.com"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (subscribeError) setSubscribeError('');
+                  }}
+                  id="newsletter-email-input"
+                  className="flex-grow bg-transparent px-3 py-3 text-xs text-gold-100 placeholder-gold-300/30 focus:outline-none font-sans"
+                />
+                <button
+                  type="submit"
+                  className="bg-gold-400 hover:bg-gold-500 text-luxury-dark px-4 py-3 cursor-pointer transition-colors"
+                  aria-label="Subscribe to newsletter"
+                  id="btn-newsletter-subscribe"
+                >
+                  <Send size={12} />
+                </button>
+              </form>
+              {subscribeError && (
+                <p className="text-[11px] text-red-400 font-sans">{subscribeError}</p>
+              )}
+            </>
           )}
         </div>
 
@@ -166,7 +183,7 @@ export default function Footer() {
 
       {/* Copyright area */}
       <div className="max-w-7xl mx-auto px-6 md:px-12 pt-8 flex flex-col md:flex-row items-center justify-between text-xs font-mono text-gold-300/30 gap-4">
-        <span>© {new Date().getFullYear()} Blusukan Bali Travel. All Rights Reserved.</span>
+        <span>© {new Date().getFullYear()} {settings.brandName}. All Rights Reserved.</span>
         
         <div className="flex space-x-6">
           <span className="flex items-center space-x-1.5">
@@ -175,6 +192,19 @@ export default function Footer() {
           </span>
           <a href="#faq" className="hover:text-gold-400 transition-colors">Safety Protocols</a>
           <a href="#faq" className="hover:text-gold-400 transition-colors">Charter Terms</a>
+          <a
+            href="/admin"
+            onClick={(e) => {
+              if (onNavigateAdmin) {
+                e.preventDefault();
+                onNavigateAdmin();
+              }
+            }}
+            id="footer-admin-link"
+            className="hover:text-gold-400 transition-colors"
+          >
+            Admin
+          </a>
         </div>
       </div>
     </footer>

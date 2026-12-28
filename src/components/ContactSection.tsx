@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import { Mail, Phone, MapPin, Send, HelpCircle, ChevronDown, ChevronUp, CheckCircle } from 'lucide-react';
-import { FAQS, EXPERIENCES } from '../data';
+import { FAQS } from '../data';
+import { useCatalog } from '../context/CatalogContext';
+import { buildWhatsappUrl, formatWhatsappDisplay } from '../../shared/urlSafety';
 
 export default function ContactSection() {
+  const { tours, settings } = useCatalog();
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -21,7 +24,7 @@ export default function ContactSection() {
       return;
     }
     const waText = [
-      `Halo *Blusukan Bali Travel*, saya ingin bertanya:`,
+      `Halo *${settings.brandName}*, saya ingin bertanya:`,
       ``,
       `*Nama:* ${fullName}`,
       email ? `*Email:* ${email}` : null,
@@ -30,7 +33,7 @@ export default function ContactSection() {
       `*Pesan:* ${message}`
     ].filter(Boolean).join('\n');
 
-    const waUrl = `https://wa.me/6285739399365?text=${encodeURIComponent(waText)}`;
+    const waUrl = buildWhatsappUrl(settings.adminWhatsapp, waText);
     const linkEl = document.createElement('a');
     linkEl.href = waUrl;
     linkEl.target = '_blank';
@@ -85,7 +88,7 @@ export default function ContactSection() {
                   <div>
                     <h4 className="font-mono text-xs uppercase tracking-widest text-gold-300 font-bold">WhatsApp Hotline & Concierge</h4>
                     <p className="text-gold-200/60 text-xs md:text-sm leading-relaxed mt-1">
-                      +62 857-3939-9365 (Tersedia 24/7)
+                      {formatWhatsappDisplay(settings.adminWhatsapp)} (Tersedia 24/7)
                     </p>
                   </div>
                 </div>
@@ -168,7 +171,7 @@ export default function ContactSection() {
                       className="w-full bg-neutral-900 border border-gold-400/15 px-4 py-3 text-sm text-gold-100 rounded-sm focus:outline-none focus:border-gold-400 font-sans transition-colors cursor-pointer"
                     >
                       <option value="">-- Silakan Pilih Paket (Opsional) --</option>
-                      {EXPERIENCES.map((exp) => (
+                      {tours.map((exp) => (
                         <option key={exp.id} value={exp.id}>
                           {exp.title}
                         </option>
@@ -271,7 +274,7 @@ export default function ContactSection() {
                   {isOpen && (
                     <div className="px-6 pb-6 pl-[38px] border-t border-gold-900/5 animate-fade-in">
                       <p className="font-sans text-xs md:text-sm text-gold-100/60 leading-relaxed font-light">
-                        {faq.question === 'Are all tours completely private?' ? 'Ya. Setiap pemesanan di Blusukan Bali Travel 100% privat. Seluruh mobil, helikopter, yacht, supir pribadi, dan pemandu lokal didedikasikan khusus untuk rombongan Anda saja. Kami berkomitmen untuk menjamin kenyamanan Anda dengan tidak mencampur rombongan.' :
+                        {faq.question === 'Are all tours completely private?' ? `Ya. Setiap pemesanan di ${settings.brandName} 100% privat. Seluruh mobil, helikopter, yacht, supir pribadi, dan pemandu lokal didedikasikan khusus untuk rombongan Anda saja. Kami berkomitmen untuk menjamin kenyamanan Anda dengan tidak mencampur rombongan.` :
                          faq.question === 'What is the cancellation policy for weather conditions?' ? 'Keselamatan Anda adalah prioritas absolut kami. Jika tur terpaksa dibatalkan karena cuaca buruk, angin kencang di laut, atau kondisi darurat gunung berapi, kami menawarkan reschedule tanggal gratis atau pengembalian dana penuh 100% tanpa potongan.' :
                          faq.question === 'Can dietary restrictions be accommodated?' ? 'Tentu saja. Baik Anda seorang vegetarian/vegan, menjalani diet bebas gluten, keto, halal, ataupun memiliki alergi makanan tertentu, koki pribadi kami dan restoran mitra bintang 5 akan menyusun menu khusus yang sehat. Mohon cantumkan detail alergi Anda di formulir pemesanan.' :
                          faq.question === 'How far in advance should we secure our dates?' ? 'Karena kami melayani dengan standar sangat eksklusif dan armada terbatas, jadwal kami seringkali terisi penuh. Kami sangat menyarankan Anda melakukan pemesanan minimal 2 hingga 4 minggu sebelumnya, terutama saat musim liburan.' :

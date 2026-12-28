@@ -1,14 +1,21 @@
 import React from 'react';
 import { Clock, MapPin, Star, Sparkles, Check, ArrowRight, ShieldCheck, Award } from 'lucide-react';
-import { EXPERIENCES } from '../data';
+import { useCatalog } from '../context/CatalogContext';
+import {
+  getDiscountedPrice,
+  getEffectiveDiscountPercent,
+  getTourGalleryImages,
+} from '../../shared/types';
+import TourImageSlider from './TourImageSlider';
 
 interface ExperienceDetailsProps {
   onBookNow: (experienceId: string) => void;
 }
 
 export default function ExperienceDetails({ onBookNow }: ExperienceDetailsProps) {
+  const { tours, settings } = useCatalog();
   // Only showcase the 3 core signature packages on the landing page
-  const signatureExperiences = EXPERIENCES.slice(0, 3);
+  const signatureExperiences = tours.slice(0, 3);
 
   return (
     <section id="experiences" className="py-24 bg-neutral-900 border-t border-b border-gold-500/10">
@@ -29,24 +36,33 @@ export default function ExperienceDetails({ onBookNow }: ExperienceDetailsProps)
 
         {/* 3-Column Luxury Deck */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8" id="signature-experiences-deck">
-          {signatureExperiences.map((exp) => (
+          {signatureExperiences.map((exp) => {
+            const effectiveDiscount = getEffectiveDiscountPercent(exp, settings.globalDiscountPercent);
+            const finalPrice = getDiscountedPrice(exp.pricePerPerson, effectiveDiscount);
+            const galleryImages = getTourGalleryImages(exp);
+            return (
             <div
               key={exp.id}
               className="bg-neutral-950 border border-gold-400/10 rounded-lg overflow-hidden flex flex-col justify-between group shadow-xl hover:border-gold-400/30 transition-all duration-500 hover:shadow-2xl hover:shadow-black/60 text-left"
             >
               {/* Card Image */}
               <div className="relative h-64 overflow-hidden">
-                <img
-                  src={exp.cardImage}
+                <TourImageSlider
+                  images={galleryImages}
                   alt={exp.title}
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover transition-transform duration-750 ease-out group-hover:scale-105"
+                  imgClassName="w-full h-full object-cover transition-transform duration-750 ease-out group-hover:scale-105"
+                  dotsPositionClass="bottom-4 right-4"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/20 to-transparent" />
+                <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-neutral-950 via-neutral-950/20 to-transparent" />
                 
+                {effectiveDiscount > 0 && (
+                  <div className="absolute top-4 left-4 z-20 bg-emerald-500 text-neutral-950 font-mono text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-sm shadow-md">
+                    -{effectiveDiscount}% OFF
+                  </div>
+                )}
+
                 {/* Float Badge */}
-                <div className="absolute bottom-4 left-4">
+                <div className="absolute bottom-4 left-4 z-20">
                   <span className="inline-flex items-center bg-gold-400 text-neutral-950 text-[10px] font-mono font-extrabold uppercase tracking-widest px-3 py-1 rounded-sm">
                     {exp.tagline}
                   </span>
@@ -100,8 +116,13 @@ export default function ExperienceDetails({ onBookNow }: ExperienceDetailsProps)
                 <div className="pt-6 mt-8 border-t border-gold-900/15 flex items-center justify-between gap-4">
                   <div className="text-left">
                     <span className="block text-[9px] font-mono text-gold-300/40 tracking-widest uppercase font-semibold">Mulai</span>
-                    <span className="font-mono text-xl font-bold text-gold-300">${exp.pricePerPerson}</span>
-                    <span className="text-[10px] text-gold-200/40 font-light"> / orang</span>
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="font-mono text-xl font-bold text-gold-300">${finalPrice}</span>
+                      {effectiveDiscount > 0 && (
+                        <span className="font-mono text-xs text-gold-200/40 line-through">${exp.pricePerPerson}</span>
+                      )}
+                      <span className="text-[10px] text-gold-200/40 font-light">/ orang</span>
+                    </div>
                   </div>
 
                   <button
@@ -115,7 +136,8 @@ export default function ExperienceDetails({ onBookNow }: ExperienceDetailsProps)
               </div>
 
             </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Footnote comfort seal */}
