@@ -10,9 +10,10 @@ import TourImageSlider from './TourImageSlider';
 
 interface ExperienceDetailsProps {
   onBookNow: (experienceId: string) => void;
+  onViewDetails?: (experienceId: string) => void;
 }
 
-export default function ExperienceDetails({ onBookNow }: ExperienceDetailsProps) {
+export default function ExperienceDetails({ onBookNow, onViewDetails }: ExperienceDetailsProps) {
   const { tours, settings } = useCatalog();
   // Only showcase the 3 core signature packages on the landing page
   const signatureExperiences = tours.slice(0, 3);
@@ -46,7 +47,10 @@ export default function ExperienceDetails({ onBookNow }: ExperienceDetailsProps)
               className="bg-neutral-950 border border-gold-400/10 rounded-lg overflow-hidden flex flex-col justify-between group shadow-xl hover:border-gold-400/30 transition-all duration-500 hover:shadow-2xl hover:shadow-black/60 text-left"
             >
               {/* Card Image */}
-              <div className="relative h-64 overflow-hidden">
+              <div
+                className="relative h-64 overflow-hidden cursor-pointer"
+                onClick={() => (onViewDetails ? onViewDetails(exp.id) : onBookNow(exp.id))}
+              >
                 <TourImageSlider
                   images={galleryImages}
                   alt={exp.title}
@@ -87,7 +91,10 @@ export default function ExperienceDetails({ onBookNow }: ExperienceDetailsProps)
 
                   {/* Title & Description */}
                   <div className="space-y-2">
-                    <h3 className="font-serif text-xl md:text-2xl text-gold-100 font-medium group-hover:text-gold-300 transition-colors">
+                    <h3
+                      onClick={() => (onViewDetails ? onViewDetails(exp.id) : onBookNow(exp.id))}
+                      className="font-serif text-xl md:text-2xl text-gold-100 font-medium group-hover:text-gold-300 transition-colors cursor-pointer"
+                    >
                       {exp.title}
                     </h3>
                     <p className="text-gold-200/60 text-xs md:text-sm font-sans leading-relaxed line-clamp-3">
@@ -112,26 +119,40 @@ export default function ExperienceDetails({ onBookNow }: ExperienceDetailsProps)
                   </div>
                 </div>
 
-                {/* Footer Section: Pricing and Book Now */}
-                <div className="pt-6 mt-8 border-t border-gold-900/15 flex items-center justify-between gap-4">
-                  <div className="text-left">
-                    <span className="block text-[9px] font-mono text-gold-300/40 tracking-widest uppercase font-semibold">Mulai</span>
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="font-mono text-xl font-bold text-gold-300">${finalPrice}</span>
-                      {effectiveDiscount > 0 && (
-                        <span className="font-mono text-xs text-gold-200/40 line-through">${exp.pricePerPerson}</span>
+                {/* Footer Section: Pricing and Actions */}
+                <div className="pt-6 mt-8 border-t border-gold-900/15 space-y-4">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="text-left">
+                      <span className="block text-[9px] font-mono text-gold-300/40 tracking-widest uppercase font-semibold">Mulai</span>
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="font-mono text-xl font-bold text-gold-300">${finalPrice}</span>
+                        {effectiveDiscount > 0 && (
+                          <span className="font-mono text-xs text-gold-200/40 line-through">${exp.pricePerPerson}</span>
+                        )}
+                        <span className="text-[10px] text-gold-200/40 font-light">/ orang</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {onViewDetails && (
+                        <button
+                          type="button"
+                          onClick={() => onViewDetails(exp.id)}
+                          className="border border-gold-400/30 hover:border-gold-400 text-gold-300 hover:text-gold-100 font-mono text-[11px] uppercase tracking-widest font-semibold px-4 py-3 rounded-sm transition-all cursor-pointer active:scale-95"
+                        >
+                          Detail
+                        </button>
                       )}
-                      <span className="text-[10px] text-gold-200/40 font-light">/ orang</span>
+                      <button
+                        type="button"
+                        onClick={() => onBookNow(exp.id)}
+                        className="bg-gold-400 hover:bg-gold-500 text-neutral-950 font-mono text-xs uppercase tracking-widest font-extrabold px-5 py-3 rounded-sm transition-all shadow-md cursor-pointer hover:shadow-gold-500/10 flex items-center gap-1.5 active:scale-95"
+                      >
+                        <span>Book Now</span>
+                        <ArrowRight size={12} className="stroke-[2.5]" />
+                      </button>
                     </div>
                   </div>
-
-                  <button
-                    onClick={() => onBookNow(exp.id)}
-                    className="bg-gold-400 hover:bg-gold-500 text-neutral-950 font-mono text-xs uppercase tracking-widest font-extrabold px-6 py-3.5 rounded-sm transition-all shadow-md cursor-pointer hover:shadow-gold-500/10 flex items-center gap-1.5 active:scale-95"
-                  >
-                    <span>Book Now</span>
-                    <ArrowRight size={12} className="stroke-[2.5]" />
-                  </button>
                 </div>
               </div>
 

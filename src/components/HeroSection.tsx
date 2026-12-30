@@ -12,6 +12,7 @@ interface HeroSectionProps {
   activeIndex: number;
   setActiveIndex: (index: number) => void;
   onExploreClick: (experience: Experience) => void;
+  onViewDetails?: (experienceId: string) => void;
   onBookNowClick: () => void;
 }
 
@@ -19,6 +20,7 @@ export default function HeroSection({
   activeIndex,
   setActiveIndex,
   onExploreClick,
+  onViewDetails,
   onBookNowClick,
 }: HeroSectionProps) {
   const { tours, settings } = useCatalog();
@@ -330,6 +332,15 @@ export default function HeroSection({
                   >
                     Booking Sekarang
                   </button>
+                  {onViewDetails && (
+                    <button
+                      type="button"
+                      onClick={() => onViewDetails(currentExp.id)}
+                      className="border border-gold-400/40 hover:border-gold-400 bg-neutral-950/50 text-gold-100 hover:text-gold-300 font-sans text-xs uppercase tracking-[0.2em] font-semibold py-3.5 px-7 transition-all duration-300 rounded-sm active:scale-95 text-center cursor-pointer backdrop-blur-sm"
+                    >
+                      Lihat Detail
+                    </button>
+                  )}
                 </div>
               </motion.div>
             </AnimatePresence>

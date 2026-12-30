@@ -11,9 +11,10 @@ import TourImageSlider from './TourImageSlider';
 
 interface ActivitySectionProps {
   onBookNow: (experienceId: string) => void;
+  onViewDetails?: (experienceId: string) => void;
 }
 
-export default function ActivitySection({ onBookNow }: ActivitySectionProps) {
+export default function ActivitySection({ onBookNow, onViewDetails }: ActivitySectionProps) {
   const { tours, settings } = useCatalog();
 
   const activityConfigs = [
@@ -101,7 +102,10 @@ export default function ActivitySection({ onBookNow }: ActivitySectionProps) {
                 className={`bg-neutral-950/60 border border-gold-900/15 ${activity.borderColor} rounded-xl overflow-hidden flex flex-col group transition-all duration-500 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-gold-500/5`}
               >
                 {/* Image Section */}
-                <div className="relative h-52 overflow-hidden bg-neutral-900">
+                <div
+                  className="relative h-52 overflow-hidden bg-neutral-900 cursor-pointer"
+                  onClick={() => (onViewDetails ? onViewDetails(activity.id) : onBookNow(activity.id))}
+                >
                   <TourImageSlider
                     images={galleryImages}
                     alt={activity.title}
@@ -169,7 +173,10 @@ export default function ActivitySection({ onBookNow }: ActivitySectionProps) {
                         {activity.badge}
                       </span>
                     </div>
-                    <h3 className="font-serif text-lg text-gold-200 group-hover:text-gold-400 transition-colors font-medium mb-2 line-clamp-1">
+                    <h3
+                      onClick={() => (onViewDetails ? onViewDetails(activity.id) : onBookNow(activity.id))}
+                      className="font-serif text-lg text-gold-200 group-hover:text-gold-400 transition-colors font-medium mb-2 line-clamp-1 cursor-pointer"
+                    >
                       {activity.title}
                     </h3>
                     <p className="font-sans text-[11px] text-gold-100/60 leading-relaxed mb-4 h-12 overflow-hidden line-clamp-3">
@@ -198,13 +205,25 @@ export default function ActivitySection({ onBookNow }: ActivitySectionProps) {
                       <Award size={12} className="text-gold-400 flex-shrink-0" />
                       <span className="font-mono text-[9px] text-gold-300/70 truncate">Asuransi & Fasilitas Termasuk</span>
                     </div>
-                    <button
-                      onClick={() => onBookNow(activity.id)}
-                      className="w-full bg-gold-400 hover:bg-gold-500 text-neutral-950 font-mono text-[10px] uppercase tracking-widest font-bold py-2.5 px-4 rounded-sm transition-all duration-300 flex items-center justify-center gap-2 shadow-md cursor-pointer active:scale-95"
-                    >
-                      <span>Booking Sekarang</span>
-                      <ArrowRight size={11} />
-                    </button>
+                    <div className="flex items-center gap-2">
+                      {onViewDetails && (
+                        <button
+                          type="button"
+                          onClick={() => onViewDetails(activity.id)}
+                          className="border border-gold-400/30 hover:border-gold-400 text-gold-300 hover:text-gold-100 font-mono text-[10px] uppercase tracking-widest font-semibold py-2.5 px-3 rounded-sm transition-all cursor-pointer active:scale-95"
+                        >
+                          Detail
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onBookNow(activity.id)}
+                        className="flex-1 bg-gold-400 hover:bg-gold-500 text-neutral-950 font-mono text-[10px] uppercase tracking-widest font-bold py-2.5 px-3 rounded-sm transition-all duration-300 flex items-center justify-center gap-1.5 shadow-md cursor-pointer active:scale-95"
+                      >
+                        <span>Booking</span>
+                        <ArrowRight size={11} />
+                      </button>
+                    </div>
                   </div>
                 </div>
 

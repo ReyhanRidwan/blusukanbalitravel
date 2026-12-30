@@ -17,12 +17,13 @@ interface DestinationCard {
 
 interface DestinationGridProps {
   onBookNow: (experienceId: string) => void;
+  onViewDetails?: (experienceId: string) => void;
 }
 
-export default function DestinationGrid({ onBookNow }: DestinationGridProps) {
+export default function DestinationGrid({ onBookNow, onViewDetails }: DestinationGridProps) {
   const destinations: DestinationCard[] = [
     {
-      id: 'jeep-adventure', // matches ocean-escape or jeep-adventure to map booking modal pre-selection
+      id: 'nusa-penida',
       title: 'Nusa Penida Golden Beach',
       tagline: 'EXPLORASI PREMIUM',
       rating: 4.9,
@@ -34,7 +35,7 @@ export default function DestinationGrid({ onBookNow }: DestinationGridProps) {
       heightClass: 'h-[420px] lg:h-[520px]',
     },
     {
-      id: 'ocean-escape',
+      id: 'nusa-dua',
       title: 'Nusa Dua Exclusive Beach',
       tagline: 'ELITE RESORTS',
       rating: 4.8,
@@ -46,7 +47,7 @@ export default function DestinationGrid({ onBookNow }: DestinationGridProps) {
       heightClass: 'h-[240px]',
     },
     {
-      id: 'jungle-retreat',
+      id: 'bedugul-danau',
       title: 'Bedugul Danau Beratan',
       tagline: 'SACRED TEMPLES',
       rating: 4.7,
@@ -58,7 +59,7 @@ export default function DestinationGrid({ onBookNow }: DestinationGridProps) {
       heightClass: 'h-[264px] lg:h-[256px]', // offsets perfectly to match double row on left
     },
     {
-      id: 'jeep-adventure',
+      id: 'lempuyang',
       title: 'Lempuyang Luhur Temple',
       tagline: 'PHOTO INSPIRED',
       rating: 4.9,
@@ -70,7 +71,7 @@ export default function DestinationGrid({ onBookNow }: DestinationGridProps) {
       heightClass: 'h-[256px]',
     },
     {
-      id: 'ocean-escape',
+      id: 'uluwatu',
       title: 'Uluwatu Sunset Horizon',
       tagline: 'ROMANTIC OCEAN CLIFF',
       rating: 4.8,
@@ -115,7 +116,7 @@ export default function DestinationGrid({ onBookNow }: DestinationGridProps) {
               viewport={{ once: true, margin: '-50px' }}
               transition={{ duration: 0.6, delay: idx * 0.1, ease: 'easeOut' }}
               className={`${dest.cols} ${dest.rows} ${dest.heightClass} relative rounded-xl overflow-hidden group shadow-xl shadow-black/40 cursor-pointer border border-gold-500/10`}
-              onClick={() => onBookNow(dest.id)}
+              onClick={() => (onViewDetails ? onViewDetails(dest.id) : onBookNow(dest.id))}
             >
               {/* Background Image */}
               <img
@@ -164,7 +165,7 @@ export default function DestinationGrid({ onBookNow }: DestinationGridProps) {
                 {/* Action CTA */}
                 <div className="flex items-center gap-1.5 text-gold-400 text-xs font-mono uppercase tracking-wider group-hover:text-gold-300 transition-colors duration-300 mt-1">
                   <MapPin className="w-3.5 h-3.5" />
-                  <span>Amankan Kursi Sekarang</span>
+                  <span>Lihat Detail Paket</span>
                   <ArrowUpRight className="w-3.5 h-3.5 transform transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </div>
               </div>

@@ -17,6 +17,7 @@ import ContactSection from './components/ContactSection';
 import RentalSection from './components/RentalSection';
 import RentalPage from './components/RentalPage';
 import ArticlesSection from './components/ArticlesSection';
+import TourDetailPage from './components/TourDetailPage';
 import AdminApp from './components/admin/AdminApp';
 
 import { BookingDetails } from './types';
@@ -26,6 +27,11 @@ type Page = 'home' | 'tours' | 'rental' | 'articles' | 'about' | 'gallery' | 'wh
 
 function isAdminPath(pathname: string): boolean {
   return pathname === '/admin' || pathname.startsWith('/admin/');
+}
+
+function getTourIdFromPath(pathname: string): string | null {
+  const match = pathname.match(/^\/tours\/([^/]+)\/?$/);
+  return match ? decodeURIComponent(match[1]) : null;
 }
 
 function AppRouter() {
@@ -59,15 +65,22 @@ function AppRouter() {
     return <AdminApp onBackToSite={() => navigateToPath('/')} />;
   }
 
+  const activeTourId = getTourIdFromPath(routePath);
+  const activeTourDetail = activeTourId
+    ? tours.find((t) => t.id === activeTourId) ?? null
+    : null;
+
   // Open booking modal preselected with a specific experience
   const handleOpenBooking = (experienceId: string) => {
     setPreSelectedExperienceId(experienceId);
     setIsBookingOpen(true);
   };
 
-  // General booking click (pre-select current active experience in hero)
+  // General booking click (pre-select current active tour detail or hero experience)
   const handleGeneralBookNow = () => {
-    if (activePage === 'home') {
+    if (activeTourDetail) {
+      handleOpenBooking(activeTourDetail.id);
+    } else if (activePage === 'home') {
       const currentId = tours[heroActiveIndex]?.id || tours[0]?.id || 'nusa-penida';
       handleOpenBooking(currentId);
     } else {
@@ -80,11 +93,21 @@ function AppRouter() {
   };
 
   const handleViewDetails = (expId: string) => {
-    handleOpenBooking(expId);
+    navigateToPath(`/tours/${encodeURIComponent(expId)}`);
+  };
+
+  const handleNavbarSetPage = (page: Page) => {
+    if (activeTourId) {
+      navigateToPath('/');
+    }
+    setActivePage(page);
   };
 
   const handleSelectVehicle = (vehicleId: string) => {
     setPreSelectedVehicleId(vehicleId);
+    if (activeTourId) {
+      navigateToPath('/');
+    }
     setActivePage('rental');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -94,99 +117,125 @@ function AppRouter() {
       
       {/* 1. Universal Luxury Navbar */}
       <Navbar
-        activePage={activePage}
-        setActivePage={setActivePage}
+        activePage={activeTourDetail ? 'tours' : activePage}
+        setActivePage={handleNavbarSetPage}
         onBookNow={handleGeneralBookNow}
       />
 
       {/* 2. Page Content Switcher Router */}
       <main className="min-h-[80vh]">
-        {activePage === 'home' && (
+        {activeTourDetail ? (
           <div className="animate-fade-in">
-            {/* Showstopper Hero Carousel */}
-            <HeroSection
-              activeIndex={heroActiveIndex}
-              setActiveIndex={setHeroActiveIndex}
-              onExploreClick={(exp) => handleOpenBooking(exp.id)}
-              onBookNowClick={handleGeneralBookNow}
-            />
-
-            {/* Bento Grid "Our Elite Expeditions" Quick Showcase */}
-            <DestinationGrid onBookNow={handleOpenBooking} />
-
-            {/* Premium Outdoor Adventure & Wilderness Activities */}
-            <ActivitySection onBookNow={handleOpenBooking} />
-
-            {/* Signature 3-Column Experience Spec Sheets */}
-            <ExperienceDetails onBookNow={handleOpenBooking} />
-
-            {/* Premium Car & Motorbike Rental Section */}
-            <RentalSection
-              onSelectVehicle={handleSelectVehicle}
-              onNavigateToRentalPage={() => {
-                setPreSelectedVehicleId('toyota-avanza');
-                setActivePage('rental');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+            <TourDetailPage
+              tour={activeTourDetail}
+              onBack={() => {
+                setActivePage('tours');
+                navigateToPath('/');
               }}
-            />
-
-            {/* Testimonials Review section */}
-            <ReviewsSection />
-
-            {/* Latest Articles & Travel Guides */}
-            <ArticlesSection
-              compact
-              onViewAll={() => {
-                setActivePage('articles');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-            />
-          </div>
-        )}
-
-        {activePage === 'tours' && (
-          <div className="animate-fade-in">
-            <TourCatalog
               onBookNow={handleOpenBooking}
-              onViewDetails={handleViewDetails}
+              onSelectTour={handleViewDetails}
             />
           </div>
-        )}
+        ) : (
+          <>
+            {activePage === 'home' && (
+              <div className="animate-fade-in">
+                {/* Showstopper Hero Carousel */}
+                <HeroSection
+                  activeIndex={heroActiveIndex}
+                  setActiveIndex={setHeroActiveIndex}
+                  onExploreClick={(exp) => handleOpenBooking(exp.id)}
+                  onViewDetails={handleViewDetails}
+                  onBookNowClick={handleGeneralBookNow}
+                />
 
-        {activePage === 'rental' && (
-          <div className="animate-fade-in">
-            <RentalPage initialVehicleId={preSelectedVehicleId} />
-          </div>
-        )}
+                {/* Bento Grid "Our Elite Expeditions" Quick Showcase */}
+                <DestinationGrid
+                  onBookNow={handleOpenBooking}
+                  onViewDetails={handleViewDetails}
+                />
 
-        {activePage === 'articles' && (
-          <div className="animate-fade-in">
-            <ArticlesSection />
-          </div>
-        )}
+                {/* Premium Outdoor Adventure & Wilderness Activities */}
+                <ActivitySection
+                  onBookNow={handleOpenBooking}
+                  onViewDetails={handleViewDetails}
+                />
 
-        {activePage === 'about' && (
-          <div className="animate-fade-in">
-            <AboutSection />
-          </div>
-        )}
+                {/* Signature 3-Column Experience Spec Sheets */}
+                <ExperienceDetails
+                  onBookNow={handleOpenBooking}
+                  onViewDetails={handleViewDetails}
+                />
 
-        {activePage === 'gallery' && (
-          <div className="animate-fade-in">
-            <GallerySection />
-          </div>
-        )}
+                {/* Premium Car & Motorbike Rental Section */}
+                <RentalSection
+                  onSelectVehicle={handleSelectVehicle}
+                  onNavigateToRentalPage={() => {
+                    setPreSelectedVehicleId('toyota-avanza');
+                    setActivePage('rental');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                />
 
-        {activePage === 'whyus' && (
-          <div className="animate-fade-in">
-            <WhyUsSection />
-          </div>
-        )}
+                {/* Testimonials Review section */}
+                <ReviewsSection />
 
-        {activePage === 'contact' && (
-          <div className="animate-fade-in">
-            <ContactSection />
-          </div>
+                {/* Latest Articles & Travel Guides */}
+                <ArticlesSection
+                  compact
+                  onViewAll={() => {
+                    setActivePage('articles');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                />
+              </div>
+            )}
+
+            {activePage === 'tours' && (
+              <div className="animate-fade-in">
+                <TourCatalog
+                  onBookNow={handleOpenBooking}
+                  onViewDetails={handleViewDetails}
+                />
+              </div>
+            )}
+
+            {activePage === 'rental' && (
+              <div className="animate-fade-in">
+                <RentalPage initialVehicleId={preSelectedVehicleId} />
+              </div>
+            )}
+
+            {activePage === 'articles' && (
+              <div className="animate-fade-in">
+                <ArticlesSection />
+              </div>
+            )}
+
+            {activePage === 'about' && (
+              <div className="animate-fade-in">
+                <AboutSection />
+              </div>
+            )}
+
+            {activePage === 'gallery' && (
+              <div className="animate-fade-in">
+                <GallerySection />
+              </div>
+            )}
+
+            {activePage === 'whyus' && (
+              <div className="animate-fade-in">
+                <WhyUsSection />
+              </div>
+            )}
+
+            {activePage === 'contact' && (
+              <div className="animate-fade-in">
+                <ContactSection />
+              </div>
+            )}
+          </>
         )}
       </main>
 

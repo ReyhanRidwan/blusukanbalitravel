@@ -122,7 +122,10 @@ export default function TourCatalog({ onBookNow, onViewDetails }: TourCatalogPro
                 className="bg-neutral-900/40 border border-gold-400/10 rounded-lg overflow-hidden flex flex-col justify-between group shadow-lg hover:border-gold-400/30 transition-all duration-500 hover:shadow-2xl hover:shadow-black/50"
               >
                 {/* Image Section */}
-                <div className="relative h-64 overflow-hidden">
+                <div
+                  className="relative h-64 overflow-hidden cursor-pointer"
+                  onClick={() => onViewDetails(exp.id)}
+                >
                   <TourImageSlider
                     images={galleryImages}
                     alt={exp.title}
@@ -168,7 +171,10 @@ export default function TourCatalog({ onBookNow, onViewDetails }: TourCatalogPro
                       <span className="text-gold-200/40 text-xs font-mono">({exp.reviewCount} ulasan)</span>
                     </div>
 
-                    <h3 className="font-serif text-xl text-gold-100 font-medium group-hover:text-gold-300 transition-colors duration-300">
+                    <h3
+                      onClick={() => onViewDetails(exp.id)}
+                      className="font-serif text-xl text-gold-100 font-medium group-hover:text-gold-300 transition-colors duration-300 cursor-pointer"
+                    >
                       {exp.title}
                     </h3>
 
